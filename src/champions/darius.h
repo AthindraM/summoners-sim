@@ -132,10 +132,10 @@ public:
 // The radii are in pixels, scaled down from the game's 460 / 240 units to fit
 // the arena. (Mana cost is ignored; there is no mana.)
 class DariusQ : public Ability {
+  static constexpr float INNER_RADIUS = 120.0f; // pixels
   static constexpr float WINDUP = 0.75f;        // seconds until the swing
   static constexpr float CAST_DURATION = 1.0f;  // seconds he can't basic attack
   static constexpr float OUTER_RADIUS = 175.0f; // pixels
-  static constexpr float INNER_RADIUS = 120.0f; // pixels
   static constexpr float BASE_DAMAGE = 50.0f;
   static constexpr float AD_RATIO = 1.00f; // of his total attack damage
   static constexpr float INNER_DAMAGE_MULT = 0.35f;
@@ -213,8 +213,8 @@ public:
     float boost = swung ? 1.8f : 1.0f;
     Vector2 c = ctx.self.pos;
     DrawRing(c, INNER_RADIUS, OUTER_RADIUS, 0.0f, 360.0f, SEGMENTS,
-             Color{160, 25, 25, (unsigned char)(110 * boost)});
-    DrawRing(c, 45, INNER_RADIUS, 0.0f, 360.0f, SEGMENTS,
+             Color{255, 110, 110, (unsigned char)(110 * boost)});
+    DrawRing(c, OUTER_RADIUS, 25.0f, 0.0f, 360.0f, SEGMENTS,
              Color{200, 30, 30, (unsigned char)(60 * boost)});
   }
 };
@@ -254,8 +254,6 @@ public:
 
   void on_update(const AbilityContext &ctx, float dt) override {
     empower_timer = std::max(0.0f, empower_timer - dt);
-    if (empower_timer > 0.0f)
-      cooldown_timer = cooldown;
     if (slow_timer > 0.0f) {
       slow_timer -= dt;
       if (slow_timer <= 0.0f) {

@@ -56,11 +56,18 @@ void load_champion_defs() {
     garen.abilities[Slot::P] = make_ability<GarenPassive>();
     garen.abilities[Slot::Q] = make_ability<GarenQ>();
     garen.abilities[Slot::W] = make_ability<GarenW>();
+    garen.abilities[Slot::E] = make_ability<GarenE>();
     add(std::move(garen));
 }
 
 const ChampionDef& get_def(const std::string& name) {
     return defs.at(name);   // throws if the name isn't registered
+}
+
+std::vector<std::string> champion_names() {
+    std::vector<std::string> names;
+    for (const auto& entry : defs) names.push_back(entry.first);
+    return names;
 }
 
 void unload_champion_defs() {

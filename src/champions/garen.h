@@ -164,3 +164,88 @@ public:
         DrawRing(ctx.self.pos, r + 2.0f, r + 6.0f, 0.0f, 360.0f, 64, YELLOW);
     }
 };
+
+// E (Judgment): cast automatically whenever it's off cooldown (9 seconds, counted from the cast).
+// For 3 seconds Garen spins his sword 7 times and hits the enemy for 4 (+40% AD) physical damage per
+// spin if they are inside the circle (25% increased damage against the nearest enemy hit, which is
+// always the enemy here: 5 (+50% AD)). He can still basic attack, and it can't be ended early.
+// Every spin that hits gives the enemy 25% less armor (starting with that same spin), refreshed to
+// 6 seconds by each hit. The armor loss is taken off the enemy's armor stat, so the stats panel
+// shows it. A faded yellow circle is drawn around Garen while it lasts.
+// (Not implemented: ghosting, extra spins from attack speed, and the early recast.)
+class GarenE : public Ability {
+    static constexpr float DURATION = 3.0f;           // seconds
+    static constexpr int   SPINS = 7;                 // over the whole duration
+    static constexpr float BASE_DAMAGE = 4.0f;        // per spin
+    static constexpr float AD_RATIO = 0.40f;          // of his total attack damage
+    static constexpr float NEAREST_ENEMY_MULT = 1.25f;
+    static constexpr float RADIUS = 120.0f;           // pixels: size of the circle and of the hit zone
+    static constexpr float ARMOR_CUT = 0.25f;         // fraction of the enemy's armor
+    static constexpr float ARMOR_CUT_DURATION = 6.0f; // seconds
+
+    bool spinning = false;
+    float spin_time = 0.0f;
+    int spins_done = 0;
+    int armor_cut = 0;             // armor currently taken off the enemy (0 = none)
+    float armor_cut_timer = 0.0f;
+
+    void spin(const AbilityContext& ctx) {
+        Champion& self = ctx.self;
+        Champion& enemy = ctx.enemy;
+        if (enemy.health <= 0) return;
+        if (Vector2Distance(self.pos, enemy.pos) - enemy.radius > RADIUS) return;   // outside the circle
+
+        // every hit cuts the enemy's armor (before this spin's damage) or refreshes the cut
+        if (armor_cut == 0) {
+            armor_cut = (int)std::lround(enemy.armor * ARMOR_CUT);
+            enemy.armor -= armor_cut;
+        }
+        armor_cut_timer = ARMOR_CUT_DURATION;
+
+        float raw = (BASE_DAMAGE + AD_RATIO * self.attack_damage) * NEAREST_ENEMY_MULT;
+        deal_damage(self, enemy, raw, DamageType::Physical);
+    }
+
+public:
+    GarenE() {
+        name = "Judgment";
+        cooldown = 9.0f;
+        range = 1e9f;   // no target needed: it fires whenever it's off cooldown
+    }
+
+    bool active() const override { return spinning; }
+
+    void cast(const AbilityContext& /*ctx*/) override {
+        spinning = true;
+        spin_time = 0.0f;
+        spins_done = 0;
+    }
+
+    void on_update(const AbilityContext& ctx, float dt) override {
+        // the armor cut wears off even after the spin is over
+        if (armor_cut_timer > 0.0f) {
+            armor_cut_timer -= dt;
+            if (armor_cut_timer <= 0.0f) {
+                ctx.enemy.armor += armor_cut;
+                armor_cut = 0;
+                armor_cut_timer = 0.0f;
+            }
+        }
+
+        if (!spinning) return;
+        spin_time += dt;
+        while (spins_done < SPINS && spin_time >= (spins_done + 1) * (DURATION / SPINS)) {
+            spins_done++;
+            spin(ctx);
+        }
+        if (spin_time >= DURATION) {
+            while (spins_done < SPINS) { spins_done++; spin(ctx); }   // float slack: never skip the last spin
+            spinning = false;
+        }
+    }
+
+    void on_draw(const AbilityContext& ctx) const override {
+        if (!spinning) return;
+        DrawCircleV(ctx.self.pos, RADIUS, Color{255, 215, 0, 60});
+    }
+};
