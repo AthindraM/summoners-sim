@@ -10,12 +10,13 @@ bool Ability::wants_to_cast(const AbilityContext& ctx) const {
 
 void tick_abilities(Champion& self, Champion& enemy, float dt) {
     if (self.health <= 0) return;   // the dead don't cast
+    self.tick_status(dt);
     AbilityContext ctx{self, enemy};
     for (auto& ab : self.abilities) {
         if (!ab) continue;          // empty slot
         ab->cooldown_timer = std::max(0.0f, ab->cooldown_timer - dt);
         ab->on_update(ctx, dt);
-        if (ab->slot != Slot::P && ab->wants_to_cast(ctx)) {
+        if (ab->slot != Slot::P && self.can_cast() && ab->wants_to_cast(ctx)) {
             ab->cast(ctx);
             ab->cooldown_timer = ab->cooldown;
         }

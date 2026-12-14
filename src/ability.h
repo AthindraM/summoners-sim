@@ -1,4 +1,7 @@
 #pragma once
+#include <algorithm>
+#include <array>
+#include <cstddef>
 #include <functional>
 #include <memory>
 #include <string>
@@ -7,6 +10,15 @@ class Champion;
 
 // Ability slots: Passive, Q, W, E, R. Usable as array indices: abilities[Slot::Q].
 struct Slot { enum Index { P, Q, W, E, R, Count }; };
+
+// What each slot is ranked at (0 = not learned). The innate slot (P) has no ranks and is ignored.
+using SkillRanks = std::array<int, Slot::Count>;
+
+// Pick the value for a rank (1-based) from a per-rank table: rank_value(COOLDOWNS, rank).
+template <typename T, std::size_t N>
+T rank_value(const T (&values)[N], int rank) {
+    return values[std::clamp(rank, 1, (int)N) - 1];
+}
 
 // Who an ability is acting for and against.
 struct AbilityContext {
@@ -20,6 +32,7 @@ class Ability {
 public:
     std::string name;
     int slot{Slot::P};            // set by Champion when it builds its abilities
+    int rank{1};                  // skill rank: 1 to 5 (Q/W/E), 1 to 3 (R); the innate stays at 1
     float cooldown{0.0f};         // seconds between casts (Q/W/E/R)
     float cooldown_timer{0.0f};   // seconds until it can be cast again
     float range{0.0f};            // edge-to-edge distance within which it casts
@@ -39,15 +52,16 @@ public:
     virtual void on_draw(const AbilityContext& /*ctx*/) const {}                // draw effects (after the champions)
 };
 
-// A ChampionDef stores one factory per slot; every fight calls it to build a fresh ability.
-using AbilityFactory = std::function<std::unique_ptr<Ability>()>;
+// A ChampionDef stores one factory per slot; every fight calls it with the ability's rank
+// to build a fresh ability. Ability classes take the rank in their constructor.
+using AbilityFactory = std::function<std::unique_ptr<Ability>(int)>;
 
 template <typename T>
 AbilityFactory make_ability() {
-    return []() -> std::unique_ptr<Ability> { return std::make_unique<T>(); };
+    return [](int rank) -> std::unique_ptr<Ability> { return std::make_unique<T>(rank); };
 }
 
-// Ticks cooldowns, runs on_update, and casts any ability that wants to fire.
+// Ticks status effects and cooldowns, runs on_update, and casts any ability that wants to fire.
 void tick_abilities(Champion& self, Champion& enemy, float dt);
 
 // Lets every ability of self draw itself. Call after both champions are drawn.

@@ -46,6 +46,8 @@ void load_champion_defs() {
     darius.abilities[Slot::P] = make_ability<DariusPassive>();
     darius.abilities[Slot::Q] = make_ability<DariusQ>();
     darius.abilities[Slot::W] = make_ability<DariusW>();
+    darius.abilities[Slot::E] = make_ability<DariusE>();
+    darius.abilities[Slot::R] = make_ability<DariusR>();
     add(std::move(darius));
 
     ChampionDef garen{.name = "Garen", .sprite_path = "assets/champions/garen.png", .radius = 45,
@@ -57,6 +59,7 @@ void load_champion_defs() {
     garen.abilities[Slot::Q] = make_ability<GarenQ>();
     garen.abilities[Slot::W] = make_ability<GarenW>();
     garen.abilities[Slot::E] = make_ability<GarenE>();
+    garen.abilities[Slot::R] = make_ability<GarenR>();
     add(std::move(garen));
 }
 

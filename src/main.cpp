@@ -10,6 +10,7 @@
 #include "combat.h"
 #include "menu.h"
 #include "physics.h"
+#include "skills.h"
 #include "ui.h"
 
 enum class Screen { Menu, Battle };
@@ -38,6 +39,7 @@ int main() {
     menu.right = names.size() > 1 ? 1 : 0;
     std::string left_name = names[menu.left], right_name = names[menu.right];
     int left_level = 1, right_level = 1;
+    SkillRanks left_ranks{}, right_ranks{};
 
     Champion a(get_def(left_name), left_level);   // placeholders until a battle starts
     Champion b(get_def(right_name), right_level);
@@ -48,8 +50,8 @@ int main() {
 
     // (re)start a fight: fresh champions at random spots and directions
     auto reset_fight = [&]() {
-        a = Champion(get_def(left_name), left_level);
-        b = Champion(get_def(right_name), right_level);
+        a = Champion(get_def(left_name), left_level, &left_ranks);
+        b = Champion(get_def(right_name), right_level, &right_ranks);
 
         // a spawns in the left half of the arena, b in the right half, so they never start overlapping
         float mid_x = arena.x + arena.width / 2.0f;
@@ -79,6 +81,8 @@ int main() {
                 right_name = names[menu.right];
                 left_level = menu.left_level;
                 right_level = menu.right_level;
+                left_ranks = menu.left_ranks;
+                right_ranks = menu.right_ranks;
                 reset_fight();
                 screen = Screen::Battle;
             }
@@ -92,7 +96,7 @@ int main() {
 
             while (accumulator >= DT && !fight_over) {
                 for (Champion* c : {&a, &b}) {
-                    c->pos = Vector2Add(c->pos, Vector2Scale(c->vel, DT));
+                    if (!c->is_airborne()) c->pos = Vector2Add(c->pos, Vector2Scale(c->vel, DT));
                     bounce_off_walls(*c, arena);
                 }
 

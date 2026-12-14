@@ -7,7 +7,8 @@ enum class DamageType { Physical, Magic, True };
 
 // Fraction of raw damage that gets through: the resistance formula 100 / (100 + resist)
 // (armor for Physical, magic_resist for Magic, none for True), times (1 - damage_reduction).
-float damage_multiplier(const Champion& target, DamageType type);
+// armor_pen is the attacker's percentage armor penetration.
+float damage_multiplier(const Champion& target, DamageType type, float armor_pen = 0.0f);
 
 // Deals damage after damage_multiplier. The target's shield absorbs first, then health.
 // Fires the target's on_damage_taken hooks and returns the damage actually dealt
