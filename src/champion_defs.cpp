@@ -1,6 +1,7 @@
 #include "champion_defs.h"
 #include "champions/darius.h"
 #include "champions/garen.h"
+#include "champions/nasus.h"
 #include <map>
 
 static std::map<std::string, ChampionDef> defs;
@@ -61,6 +62,18 @@ void load_champion_defs() {
     garen.abilities[Slot::E] = make_ability<GarenE>();
     garen.abilities[Slot::R] = make_ability<GarenR>();
     add(std::move(garen));
+
+    ChampionDef nasus{.name = "Nasus", .sprite_path = "assets/champions/nasus.png", .radius = 45,
+                      .health = 650, .health_regen = 9, .movement_speed = 350, .armor = 34,
+                      .magic_resist = 32, .attack_damage = 67, .ability_power = 0,
+                      .health_growth = 104, .health_regen_growth = 0.9f, .armor_growth = 4.7f,
+                      .magic_resist_growth = 2.05f, .attack_damage_growth = 4};
+    nasus.abilities[Slot::P] = make_ability<NasusPassive>();
+    nasus.abilities[Slot::Q] = make_ability<NasusQ>();
+    nasus.abilities[Slot::W] = make_ability<NasusW>();
+    nasus.abilities[Slot::E] = make_ability<NasusE>();
+    nasus.abilities[Slot::R] = make_ability<NasusR>();
+    add(std::move(nasus));
 }
 
 const ChampionDef& get_def(const std::string& name) {

@@ -1,6 +1,7 @@
 #include "ui.h"
 #include <algorithm>
 #include <cmath>
+#include <string>
 #include <cstdio>
 
 void draw_stats_panel(const Champion& c, int x, int y, int width) {
@@ -56,6 +57,16 @@ void draw_stats_panel(const Champion& c, int x, int y, int width) {
             Color col = ab->active() ? YELLOW : (ab->cooldown_timer > 0.0f ? GRAY : RAYWHITE);
             DrawText(TextFormat("%c%s  %s  %s", "PQWER"[i], rank, ab->name.c_str(), status), x, y, 16, col);
         }
+        y += 22;
+    }
+
+    // abilities can add a line of their own (e.g. Nasus's Siphoning Strike stacks)
+    for (int i = 0; i < Slot::Count; i++) {
+        const Ability* ab = c.abilities[i].get();
+        if (!ab) continue;
+        std::string extra = ab->extra_status();
+        if (extra.empty()) continue;
+        DrawText(extra.c_str(), x, y, 16, GRAY);
         y += 22;
     }
 }

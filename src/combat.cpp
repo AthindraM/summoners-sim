@@ -28,6 +28,7 @@ int deal_damage(Champion& source, Champion& target, float raw, DamageType type) 
 
 void apply_hit(Champion& attacker, Champion& defender) {
     int dmg = deal_damage(attacker, defender, (float)attacker.attack_damage, DamageType::Physical);
+    attacker.heal(dmg * attacker.life_steal);
 
     AbilityContext ctx{attacker, defender};
     for (auto& ab : attacker.abilities) {
@@ -43,6 +44,7 @@ void tick_combat(Champion& a, Champion& b, bool colliding, float dt) {
     // both hits are decided before either result matters, so a trade can kill both
     bool a_hits = a.can_attack && !a.is_airborne() && a.attack_timer <= 0.0f;
     bool b_hits = b.can_attack && !b.is_airborne() && b.attack_timer <= 0.0f;
-    if (a_hits) { apply_hit(a, b); a.attack_timer = HIT_COOLDOWN; }
-    if (b_hits) { apply_hit(b, a); b.attack_timer = HIT_COOLDOWN; }
+    // cripple slows the attacks: 50% cripple doubles the wait between hits
+    if (a_hits) { apply_hit(a, b); a.attack_timer = HIT_COOLDOWN / std::max(0.05f, 1.0f - a.cripple); }
+    if (b_hits) { apply_hit(b, a); b.attack_timer = HIT_COOLDOWN / std::max(0.05f, 1.0f - b.cripple); }
 }

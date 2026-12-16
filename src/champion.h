@@ -77,9 +77,11 @@ public:
     float tenacity{0.0f};       // fraction crowd control durations are shortened by (0.6 = 60%)
     float regen_buffer{0.0f};   // fractional HP carried between steps
     float armor_pen{0.0f};      // fraction of the target's armor this champion's physical damage ignores
+    float life_steal{0.0f};     // fraction of basic attack damage dealt that is healed back
+    float cripple{0.0f};        // fraction of attack speed lost: basic attacks come this much slower
     float silence_timer{0.0f};  // seconds left unable to cast abilities
     float airborne_timer{0.0f}; // seconds left unable to move, attack or cast
-    struct SlowEffect { float amount; float timer; };
+    struct SlowEffect { float amount; float timer; int source; };   // source 0 = anonymous
     std::vector<SlowEffect> slow_effects;   // active slows; the strongest one is `slow`
     SkillRanks skill_ranks{};   // what each ability slot was ranked at (0 = not learned)
     std::array<std::unique_ptr<Ability>, Slot::Count> abilities;   // indexed by Slot
@@ -119,10 +121,21 @@ public:
     void regen(float dt) { heal(health_regen * dt / REGEN_PERIOD); }
 
     // ---- crowd control ----
-    void apply_slow(float amount, float duration) {
+    // A slow with a non-zero source id replaces that source's earlier slow instead of stacking with it,
+    // so an effect that changes over time (Nasus's Wither) can refresh itself every step.
+    void apply_slow(float amount, float duration, int source = 0) {
         if (duration <= 0.0f) return;
-        slow_effects.push_back({amount, duration});
-        slow = std::max(slow, amount);
+        bool found = false;
+        if (source != 0) {
+            for (auto& e : slow_effects) if (e.source == source) { e.amount = amount; e.timer = duration; found = true; }
+        }
+        if (!found) slow_effects.push_back({amount, duration, source});
+        slow = 0.0f;
+        for (auto& e : slow_effects) slow = std::max(slow, e.amount);
+    }
+    bool has_slow_from(int source) const {
+        for (const auto& e : slow_effects) if (e.source == source) return true;
+        return false;
     }
     void cleanse_slows() { slow_effects.clear(); slow = 0.0f; }
     void apply_silence(float duration) { silence_timer = std::max(silence_timer, duration); }
@@ -164,6 +177,8 @@ public:
             DrawCircleV(pos, radius, MAGENTA);
             return;
         }
-        DrawTextureV(def->sprite, {pos.x - radius, pos.y - radius}, WHITE);
+        Rectangle src{0, 0, (float)def->sprite.width, (float)def->sprite.height};
+        Rectangle dst{pos.x - radius, pos.y - radius, radius * 2.0f, radius * 2.0f};   // follows the current size
+        DrawTexturePro(def->sprite, src, dst, Vector2{0, 0}, 0.0f, WHITE);
     }
 };

@@ -50,6 +50,9 @@ public:
     virtual void on_damage_taken(const AbilityContext& /*ctx*/, int /*dmg*/) {}  // ctx.self took dmg
     virtual void on_basic_hit(const AbilityContext& /*ctx*/, int /*dmg*/) {}     // ctx.self landed a basic hit
     virtual void on_draw(const AbilityContext& /*ctx*/) const {}                // draw effects (after the champions)
+
+    // optional extra line for the stats panel (e.g. a stack counter); empty = nothing to show
+    virtual std::string extra_status() const { return {}; }
 };
 
 // A ChampionDef stores one factory per slot; every fight calls it with the ability's rank
