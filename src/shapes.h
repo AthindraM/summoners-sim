@@ -12,7 +12,7 @@ inline void draw_triangle_facing(Vector2 a, Vector2 b, Vector2 c, Color color) {
 }
 
 // A strip along a direction whose width changes from one end to the other: a straight line when both
-// widths match (Mordekaiser's Obliterate), a claw that widens (his Death's Grasp).
+// widths match (Mordekaiser's Death's Grasp), a line that widens a little (his Obliterate).
 struct Trapezoid {
     Vector2 origin{0, 0};
     Vector2 dir{1, 0};           // unit vector

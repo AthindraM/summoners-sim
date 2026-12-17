@@ -101,15 +101,15 @@ public:
     }
 };
 
-// Q (Obliterate): after a 0.5 second cast, the mace strikes down in a line toward where the enemy was
-// when the cast started (the line comes from wherever he stands when the cast ends). The line gets a
-// little wider farther out. Magic damage that is 30-50% bigger because only one enemy can be hit, and a
+// Q (Obliterate): he stands still for a 0.5 second cast, then the mace strikes down in a line toward
+// where the enemy was when the cast started. The line gets a little wider farther out (drawn a bit
+// wider than the wiki's 90-150 units). Magic damage that is 30-50% bigger because only one enemy can be hit, and a
 // Darkness Rise stack. The damage has a level part (0 at level 1 up to 63 at level 18, linear is my guess).
 class MordekaiserQ : public Ability {
     static constexpr float CAST_TIME = 0.5f;
     static constexpr float LENGTH = 231.0f;            // pixels past his edge (625 units)
-    static constexpr float NEAR_HALF_WIDTH = 16.5f;    // 90 units wide at the start
-    static constexpr float FAR_HALF_WIDTH = 27.5f;     // 150 units wide at the end
+    static constexpr float NEAR_HALF_WIDTH = 21.0f;    // pixels, at the start
+    static constexpr float FAR_HALF_WIDTH = 34.0f;     // pixels, at the end
     static constexpr float LINGER = 0.2f;              // seconds the line stays shown after the strike
     static constexpr float LEVEL_DAMAGE_MAX = 63.0f;
     static constexpr float BONUS_AD_RATIO = 1.20f;
@@ -142,6 +142,7 @@ public:
         aim = atan2f(to_enemy.y, to_enemy.x);
         casting = true;
         timer = 0.0f;
+        ctx.self.stand_still++;
     }
 
     void on_update(const AbilityContext& ctx, float dt) override {
@@ -150,6 +151,7 @@ public:
         timer += dt;
         if (timer < CAST_TIME) return;
         casting = false;
+        ctx.self.stand_still--;
         linger = LINGER;
 
         Champion& self = ctx.self;
@@ -258,39 +260,32 @@ public:
     }
 };
 
-// E (Death's Grasp): the passive is magic penetration. The active is aimed where the enemy is when the
-// cast starts: after a 0.25 second cast the claw sits in that direction (from where he stood when the
-// cast began) for 0.5 seconds, then hits an enemy inside it for magic damage, gives a Darkness Rise
-// stack, and pulls them toward him. The claw is a strip that widens away from him.
-// The wiki gives 200 and 800 units as its widths and 700-900 as its range; the shape here is an
-// approximation of that: 74 pixels wide at the start, 296 at the far end, 260 long. The pull is 250 units.
+// E (Death's Grasp): the passive is magic penetration. The active works like Darius's Apprehend: aimed
+// where the enemy is when the cast starts (the aim stays locked), he stands still for a 0.25 second
+// cast and the 0.5 seconds the claw then sits there, then an enemy touching the rectangle in front of him takes magic damage, gets a Darkness Rise
+// stack, and is pulled all the way to him, airborne (unable to move, attack or cast) while it flies.
+// The rectangle is 260 pixels long and 84 wide, starting at his edge.
 class MordekaiserE : public Ability {
     static constexpr float CAST_TIME = 0.25f;
     static constexpr float DELAY = 0.5f;               // seconds the claw sits there before it hits
-    static constexpr float LENGTH = 260.0f;            // pixels
-    static constexpr float NEAR_HALF_WIDTH = 37.0f;
-    static constexpr float FAR_HALF_WIDTH = 148.0f;
-    static constexpr float PULL_DISTANCE = 92.0f;      // pixels (250 units)
-    static constexpr float PULL_TIME = 0.3f;
+    static constexpr float LENGTH = 260.0f;            // pixels past his edge
+    static constexpr float HALF_WIDTH = 42.0f;
+    static constexpr float PULL_SPEED = 1600.0f;       // pixels per second
     static constexpr float LINGER = 0.2f;
     static constexpr float AP_RATIO = 0.45f;
     static constexpr float COOLDOWN[5] = {16, 14, 12, 10, 8};
     static constexpr float DAMAGE[5] = {60, 80, 100, 120, 140};
     static constexpr float MAGIC_PEN[5] = {0.05f, 0.075f, 0.10f, 0.125f, 0.15f};
 
-    enum class State { Idle, Casting, Waiting, Pulling };
+    enum class State { Idle, Casting, Pulling };
     State state = State::Idle;
-    Vector2 origin{0, 0};       // where he stood when the cast started
-    float start_offset = 0.0f;  // his radius then: the claw starts at his edge
     float aim = 0.0f;
     float timer = 0.0f;
     float linger = 0.0f;
-    float pull_left = 0.0f;
-    float pull_speed = 0.0f;
     bool pen_applied = false;
 
-    Trapezoid shape() const {
-        return Trapezoid{origin, Vector2{cosf(aim), sinf(aim)}, start_offset, LENGTH, NEAR_HALF_WIDTH, FAR_HALF_WIDTH};
+    Trapezoid shape(const Champion& self) const {
+        return Trapezoid{self.pos, Vector2{cosf(aim), sinf(aim)}, self.radius, LENGTH, HALF_WIDTH, HALF_WIDTH};
     }
 
 public:
@@ -306,10 +301,9 @@ public:
     void cast(const AbilityContext& ctx) override {
         Vector2 to_enemy = Vector2Subtract(ctx.enemy.pos, ctx.self.pos);
         aim = atan2f(to_enemy.y, to_enemy.x);
-        origin = ctx.self.pos;
-        start_offset = ctx.self.radius;
         state = State::Casting;
         timer = 0.0f;
+        ctx.self.stand_still++;
     }
 
     void on_update(const AbilityContext& ctx, float dt) override {
@@ -320,46 +314,46 @@ public:
             pen_applied = true;
         }
         if (linger > 0.0f) linger = std::max(0.0f, linger - dt);
+        float touching = self.radius + enemy.radius;
 
         switch (state) {
         case State::Idle:
             return;
-        case State::Casting:
+        case State::Casting: {
             timer += dt;
-            if (timer >= CAST_TIME) { state = State::Waiting; timer = 0.0f; }
-            return;
-        case State::Waiting:
-            timer += dt;
-            if (timer < DELAY) return;
+            if (timer < CAST_TIME + DELAY) return;
+            self.stand_still--;
             linger = LINGER;
             state = State::Idle;
-            if (enemy.health > 0 && shape().touches(enemy.pos, enemy.radius)) {
-                deal_damage(self, enemy, rank_value(DAMAGE, rank) + AP_RATIO * self.ability_power, DamageType::Magic);
-                if (auto* p = dynamic_cast<MordekaiserPassive*>(self.abilities[Slot::P].get())) p->add_stack(self);
-                float gap = Vector2Distance(self.pos, enemy.pos) - (self.radius + enemy.radius);
-                pull_left = std::min(PULL_DISTANCE, std::max(0.0f, gap));
-                if (pull_left > 0.0f) {
-                    pull_speed = pull_left / PULL_TIME;
-                    enemy.apply_airborne(PULL_TIME);
-                    state = State::Pulling;
-                }
+            if (enemy.health <= 0 || !shape(self).touches(enemy.pos, enemy.radius)) return;   // missed
+            deal_damage(self, enemy, rank_value(DAMAGE, rank) + AP_RATIO * self.ability_power, DamageType::Magic);
+            if (auto* p = dynamic_cast<MordekaiserPassive*>(self.abilities[Slot::P].get())) p->add_stack(self);
+            float gap = Vector2Distance(self.pos, enemy.pos) - touching;
+            if (gap > 0.0f) {
+                enemy.apply_airborne(gap / PULL_SPEED + 0.05f);   // a step of slack so it lands touching him
+                state = State::Pulling;
             }
             return;
+        }
         case State::Pulling: {
             Vector2 to_self = Vector2Subtract(self.pos, enemy.pos);
             float dist = Vector2Length(to_self);
-            float step = std::min(pull_left, pull_speed * dt);
-            if (dist > 0.001f) enemy.pos = Vector2Add(enemy.pos, Vector2Scale(to_self, step / dist));
-            pull_left -= step;
-            if (pull_left <= 0.0f) state = State::Idle;
+            float step = PULL_SPEED * dt;
+            if (dist - step <= touching) {   // arrives this step
+                if (dist > 0.001f) enemy.pos = Vector2Subtract(self.pos, Vector2Scale(to_self, touching / dist));
+                state = State::Idle;
+            } else {
+                enemy.pos = Vector2Add(enemy.pos, Vector2Scale(to_self, step / dist));
+            }
             return;
         }
         }
     }
 
-    void on_draw(const AbilityContext& /*ctx*/) const override {
-        if (state == State::Idle && linger <= 0.0f) return;
-        shape().draw(Color{200, 200, 200, (unsigned char)(linger > 0.0f || state == State::Pulling ? 130 : 80)});
+    void on_draw(const AbilityContext& ctx) const override {
+        if (state != State::Casting && linger <= 0.0f) return;
+        bool claw_out = state == State::Casting && timer >= CAST_TIME;   // the claw is sitting there
+        shape(ctx.self).draw(Color{200, 200, 200, (unsigned char)(linger > 0.0f ? 130 : claw_out ? 105 : 80)});
     }
 };
 

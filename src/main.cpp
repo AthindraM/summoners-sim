@@ -96,7 +96,7 @@ int main() {
 
             while (accumulator >= DT && !fight_over) {
                 for (Champion* c : {&a, &b}) {
-                    if (!c->is_airborne()) c->pos = Vector2Add(c->pos, Vector2Scale(c->vel, DT));
+                    if (c->can_move()) c->pos = Vector2Add(c->pos, Vector2Scale(c->vel, DT));
                     bounce_off_walls(*c, arena);
                 }
 

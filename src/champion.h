@@ -83,6 +83,7 @@ public:
     float cripple{0.0f};        // fraction of attack speed lost: basic attacks come this much slower
     float silence_timer{0.0f};  // seconds left unable to cast abilities
     float airborne_timer{0.0f}; // seconds left unable to move, attack or cast
+    int stand_still{0};         // casts currently holding this champion in place (> 0 = doesn't move)
     struct SlowEffect { float amount; float timer; int source; };   // source 0 = anonymous
     std::vector<SlowEffect> slow_effects;   // active slows; the strongest one is `slow`
     SkillRanks skill_ranks{};   // what each ability slot was ranked at (0 = not learned)
@@ -146,6 +147,7 @@ public:
     void apply_silence(float duration) { silence_timer = std::max(silence_timer, duration); }
     void apply_airborne(float duration) { airborne_timer = std::max(airborne_timer, duration); }
     bool is_airborne() const { return airborne_timer > 0.0f; }
+    bool can_move() const { return !is_airborne() && stand_still <= 0; }
     bool can_cast() const { return silence_timer <= 0.0f && airborne_timer <= 0.0f; }
 
     // Counts the effects down once per physics step; `slow` becomes the strongest one still running.
