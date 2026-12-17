@@ -121,7 +121,7 @@ int main() {
 
         BeginDrawing();
         ClearBackground(BLACK);
-        DrawRectangleLinesEx(arena, 3, RAYWHITE);
+        DrawRectangleLinesEx(arena, 3, arena_border_color(a, b));
         if (a.health > 0) a.draw();   // the loser disappears
         if (b.health > 0) b.draw();
         draw_abilities(a, b);         // ability effects go on top of the champions

@@ -2,17 +2,18 @@
 #include <algorithm>
 #include <cmath>
 
-float damage_multiplier(const Champion& target, DamageType type, float armor_pen) {
+float damage_multiplier(const Champion& target, DamageType type, float pen) {
+    float kept = 1.0f - std::clamp(pen, 0.0f, 1.0f);   // share of the resistance that still counts
     float resist_mult = 1.0f;
-    if (type == DamageType::Physical)   resist_mult = 100.0f / (100.0f + target.armor * (1.0f - std::clamp(armor_pen, 0.0f, 1.0f)));
-    else if (type == DamageType::Magic) resist_mult = 100.0f / (100.0f + target.magic_resist);
+    if (type == DamageType::Physical)   resist_mult = 100.0f / (100.0f + target.armor * kept);
+    else if (type == DamageType::Magic) resist_mult = 100.0f / (100.0f + target.magic_resist * kept);
     return resist_mult * (1.0f - target.damage_reduction);
 }
 
 int deal_damage(Champion& source, Champion& target, float raw, DamageType type) {
     if (target.health <= 0) return 0;
 
-    int incoming = std::max(0, (int)std::lround(raw * damage_multiplier(target, type, source.armor_pen)));
+    int incoming = std::max(0, (int)std::lround(raw * damage_multiplier(target, type, type == DamageType::Magic ? source.magic_pen : source.armor_pen)));
     int absorbed = std::min(incoming, target.shield);
     target.shield -= absorbed;
     int to_health = std::min(incoming - absorbed, target.health);
@@ -21,7 +22,11 @@ int deal_damage(Champion& source, Champion& target, float raw, DamageType type) 
 
     AbilityContext ctx{target, source};   // from the target's point of view
     for (auto& ab : target.abilities) {
-        if (ab) ab->on_damage_taken(ctx, dmg);
+        if (ab) { ab->on_damage_taken(ctx, dmg); ab->on_damage_received(ctx, dmg, raw); }
+    }
+    AbilityContext dealer{source, target};
+    for (auto& ab : source.abilities) {
+        if (ab) ab->on_damage_dealt(dealer, dmg);
     }
     return dmg;
 }

@@ -1,6 +1,7 @@
 #include "champion_defs.h"
 #include "champions/darius.h"
 #include "champions/garen.h"
+#include "champions/mordekaiser.h"
 #include "champions/nasus.h"
 #include <map>
 
@@ -74,6 +75,18 @@ void load_champion_defs() {
     nasus.abilities[Slot::E] = make_ability<NasusE>();
     nasus.abilities[Slot::R] = make_ability<NasusR>();
     add(std::move(nasus));
+
+    ChampionDef mordekaiser{.name = "Mordekaiser", .sprite_path = "assets/champions/mordekaiser.png", .radius = 45,
+                            .health = 645, .health_regen = 5, .movement_speed = 335, .armor = 37,
+                            .magic_resist = 32, .attack_damage = 61, .ability_power = 0,
+                            .health_growth = 104, .health_regen_growth = 0.75f, .armor_growth = 4.2f,
+                            .magic_resist_growth = 2.05f, .attack_damage_growth = 4};
+    mordekaiser.abilities[Slot::P] = make_ability<MordekaiserPassive>();
+    mordekaiser.abilities[Slot::Q] = make_ability<MordekaiserQ>();
+    mordekaiser.abilities[Slot::W] = make_ability<MordekaiserW>();
+    mordekaiser.abilities[Slot::E] = make_ability<MordekaiserE>();
+    mordekaiser.abilities[Slot::R] = make_ability<MordekaiserR>();
+    add(std::move(mordekaiser));
 }
 
 const ChampionDef& get_def(const std::string& name) {

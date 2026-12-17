@@ -297,6 +297,7 @@ class NasusR : public Ability {
     float timer = 0.0f;
     float aura_timer = 0.0f;
     int resist_bonus = 0;
+    float size_applied = 0.0f;   // the size bonus this cast added
 
     float aura_radius() const { return AURA_BASE_RADIUS + AURA_PER_SIZE_PERCENT * rank_value(BONUS_SIZE, rank) * 100.0f; }
 
@@ -304,7 +305,9 @@ class NasusR : public Ability {
         self.armor -= resist_bonus;
         self.magic_resist -= resist_bonus;
         resist_bonus = 0;
-        self.radius = self.def->radius;   // back to normal size (the bonus health stays)
+        self.size_bonus -= size_applied;  // back to normal size (the bonus health stays)
+        size_applied = 0.0f;
+        self.refresh_size();
         state = State::Idle;
     }
 
@@ -339,7 +342,9 @@ public:
             resist_bonus = (int)rank_value(BONUS_RESIST, rank);
             self.armor += resist_bonus;
             self.magic_resist += resist_bonus;
-            self.radius = self.def->radius * (1.0f + rank_value(BONUS_SIZE, rank));
+            size_applied = rank_value(BONUS_SIZE, rank);
+            self.size_bonus += size_applied;
+            self.refresh_size();
             state = State::Empowered;
             timer = 0.0f;
             aura_timer = 0.0f;

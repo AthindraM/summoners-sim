@@ -30,3 +30,12 @@ void draw_abilities(Champion& self, Champion& enemy) {
         if (ab) ab->on_draw(ctx);
     }
 }
+
+Color arena_border_color(const Champion& a, const Champion& b) {
+    for (const Champion* c : {&a, &b}) {
+        for (const auto& ab : c->abilities) {
+            if (ab && ab->tints_arena()) return Color{0, 190, 170, 255};   // teal
+        }
+    }
+    return RAYWHITE;
+}

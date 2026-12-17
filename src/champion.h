@@ -77,7 +77,9 @@ public:
     float tenacity{0.0f};       // fraction crowd control durations are shortened by (0.6 = 60%)
     float regen_buffer{0.0f};   // fractional HP carried between steps
     float armor_pen{0.0f};      // fraction of the target's armor this champion's physical damage ignores
+    float magic_pen{0.0f};      // fraction of the target's magic resist this champion's magic damage ignores
     float life_steal{0.0f};     // fraction of basic attack damage dealt that is healed back
+    float size_bonus{0.0f};     // added to the size: radius = base radius x (1 + size_bonus); effects stack additively
     float cripple{0.0f};        // fraction of attack speed lost: basic attacks come this much slower
     float silence_timer{0.0f};  // seconds left unable to cast abilities
     float airborne_timer{0.0f}; // seconds left unable to move, attack or cast
@@ -119,6 +121,9 @@ public:
 
     // Base regeneration: health_regen HP every REGEN_PERIOD (5) seconds.
     void regen(float dt) { heal(health_regen * dt / REGEN_PERIOD); }
+
+    // Recompute the radius after size_bonus changed.
+    void refresh_size() { radius = def->radius * (1.0f + size_bonus); }
 
     // ---- crowd control ----
     // A slow with a non-zero source id replaces that source's earlier slow instead of stacking with it,
@@ -182,3 +187,6 @@ public:
         DrawTexturePro(def->sprite, src, dst, Vector2{0, 0}, 0.0f, WHITE);
     }
 };
+
+// The arena border is white, or teal while one of the champions' abilities (Mordekaiser's Realm of Death) says so.
+Color arena_border_color(const Champion& a, const Champion& b);

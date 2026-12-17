@@ -49,6 +49,11 @@ public:
     virtual void on_update(const AbilityContext& /*ctx*/, float /*dt*/) {}     // every physics step
     virtual void on_damage_taken(const AbilityContext& /*ctx*/, int /*dmg*/) {}  // ctx.self took dmg
     virtual void on_basic_hit(const AbilityContext& /*ctx*/, int /*dmg*/) {}     // ctx.self landed a basic hit
+    virtual void on_damage_dealt(const AbilityContext& /*ctx*/, int /*dealt*/) {}   // ctx.self dealt damage (after mitigation)
+    virtual void on_damage_received(const AbilityContext& /*ctx*/, int /*dealt*/, float /*raw*/) {}   // ctx.self took damage; raw = before mitigation
+
+    // true while this ability wants the arena border drawn in a different color (Mordekaiser's realm)
+    virtual bool tints_arena() const { return false; }
     virtual void on_draw(const AbilityContext& /*ctx*/) const {}                // draw effects (after the champions)
 
     // optional extra line for the stats panel (e.g. a stack counter); empty = nothing to show
