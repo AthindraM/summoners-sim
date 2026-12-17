@@ -175,13 +175,11 @@ public:
 // he deals and 7.5% of the damage he takes before mitigation, up to 30% of his max health; it decays
 // (8 per second at level 1 up to 25 at level 18, linear is my guess) once a second passes without
 // fighting, but never below 5% of his max health while the ability is ready. Casting it turns the
-// Potential Shield into a real shield for 4 seconds that decays exponentially (the wiki gives no rate; it
-// is set to fall to a quarter over the 4 seconds). If the shield runs out on its own he heals for a
-// share of what is left; if it is broken first there is nothing left, so no heal. A pale green ring
-// shows the shield.
+// Potential Shield into a real shield for 4 seconds that doesn't decay (in the game it does). If it
+// lasts the 4 seconds he heals for a share of what is left; if it is broken first there is nothing
+// left, so no heal. A pale green ring shows the shield.
 class MordekaiserW : public Ability {
     static constexpr float DURATION = 4.0f;
-    static constexpr float LEFT_AT_END = 0.25f;        // share of the shield left after DURATION if nothing hits it
     static constexpr float STORE_DEALT = 0.45f;
     static constexpr float STORE_TAKEN = 0.075f;
     static constexpr float CAP_SHARE = 0.30f;          // of max health
@@ -196,7 +194,6 @@ class MordekaiserW : public Ability {
     float quiet = 99.0f;          // seconds since he last dealt or took damage
     bool shielded = false;
     float timer = 0.0f;
-    float decay_owed = 0.0f;      // shield decay not yet taken off (the shield is a whole number)
 
 public:
     explicit MordekaiserW(int r = 1) {
@@ -225,7 +222,6 @@ public:
         ctx.self.shield += granted;
         shielded = true;
         timer = 0.0f;
-        decay_owed = 0.0f;
     }
 
     void on_update(const AbilityContext& ctx, float dt) override {
@@ -243,9 +239,6 @@ public:
         if (!shielded) return;
         timer += dt;
         if (self.shield <= 0) { shielded = false; return; }   // broken: nothing left, so no heal
-        decay_owed += self.shield * (1.0f - expf(-logf(1.0f / LEFT_AT_END) / DURATION * dt));
-        int whole = (int)decay_owed;
-        if (whole > 0) { decay_owed -= whole; self.shield = std::max(0, self.shield - whole); }
         if (timer >= DURATION) {   // ran its course: heal for a share of what is left
             self.heal(rank_value(HEAL_SHARE, rank) * self.shield);
             self.shield = 0;
@@ -359,8 +352,9 @@ public:
 
 // R (Realm of Death): cast when the enemy is in range. During the 0.5 second cast the enemy is slowed
 // by 75%; if they are out of range when it ends it is cancelled without using the cooldown. Otherwise
-// both are banished to the Death Realm for 7 seconds, which here means: the arena border turns teal,
-// he heals for 10% of their max health, and he steals 10% of their attack damage, ability power, max
+// both are banished to the Death Realm for 7 seconds, which here means: a new arena with half the
+// area of the real one (a square centered between them, kept inside the real arena) traps them both
+// behind a teal border while the real arena's border fades to gray, he heals for 10% of their max health, and he steals 10% of their attack damage, ability power, max
 // health, armor and magic resist for the duration (he gains what they lose; their max health can't
 // drop below 1). He also grows 10% and they shrink 10%. Everything is given back when the realm ends,
 // except the healing. The range is in pixels, center to center, scaled down from 650 units.
@@ -373,12 +367,14 @@ class MordekaiserR : public Ability {
     static constexpr float STEAL = 0.10f;
     static constexpr float HEAL_SHARE = 0.10f;
     static constexpr float SIZE_CHANGE = 0.10f;
+    static constexpr float REALM_SIDE = 0.70710678f;   // of the arena's width and height: half its area
     static constexpr int   SLOW_SOURCE = 7101;
     static constexpr float COOLDOWN[3] = {120, 110, 100};
 
     enum class State { Idle, Casting, Realm };
     State state = State::Idle;
     float timer = 0.0f;
+    Rectangle realm{0, 0, 0, 0};
     int steal_ad = 0, steal_ap = 0, steal_armor = 0, steal_mr = 0, steal_hp = 0;
 
     bool in_range(const Champion& self, const Champion& enemy) const {
@@ -413,6 +409,13 @@ class MordekaiserR : public Ability {
         enemy.size_bonus -= SIZE_CHANGE;
         self.refresh_size();
         enemy.refresh_size();
+
+        // the realm: a square with half the arena's area, centered between them and kept inside the arena
+        const Rectangle& a = self.arena;
+        float w = a.width * REALM_SIDE, h = a.height * REALM_SIDE;
+        Vector2 mid = Vector2Lerp(self.pos, enemy.pos, 0.5f);
+        realm = Rectangle{std::clamp(mid.x - w / 2.0f, a.x, a.x + a.width - w),
+                          std::clamp(mid.y - h / 2.0f, a.y, a.y + a.height - h), w, h};
         state = State::Realm;
         timer = 0.0f;
     }
@@ -448,7 +451,11 @@ public:
     }
 
     bool active() const override { return state != State::Idle; }
-    bool tints_arena() const override { return state == State::Realm; }
+    bool arena_override(Rectangle& out) const override {
+        if (state != State::Realm) return false;
+        out = realm;
+        return true;
+    }
 
     bool wants_to_cast(const AbilityContext& ctx) const override {
         return state == State::Idle && cooldown_timer <= 0.0f && ctx.enemy.health > 0 && in_range(ctx.self, ctx.enemy);

@@ -52,6 +52,7 @@ int main() {
     auto reset_fight = [&]() {
         a = Champion(get_def(left_name), left_level, &left_ranks);
         b = Champion(get_def(right_name), right_level, &right_ranks);
+        a.arena = b.arena = arena;
 
         // a spawns in the left half of the arena, b in the right half, so they never start overlapping
         float mid_x = arena.x + arena.width / 2.0f;
@@ -95,9 +96,11 @@ int main() {
             accumulator += std::min(GetFrameTime(), 0.25f);
 
             while (accumulator >= DT && !fight_over) {
+                Rectangle walls = arena;
+                arena_override(a, b, walls);   // a realm swaps in its own walls
                 for (Champion* c : {&a, &b}) {
                     if (c->can_move()) c->pos = Vector2Add(c->pos, Vector2Scale(c->vel, DT));
-                    bounce_off_walls(*c, arena);
+                    bounce_off_walls(*c, walls);
                 }
 
                 bool colliding = resolve_collision(a, b, RESTITUTION);
@@ -121,7 +124,13 @@ int main() {
 
         BeginDrawing();
         ClearBackground(BLACK);
-        DrawRectangleLinesEx(arena, 3, arena_border_color(a, b));
+        Rectangle realm;
+        if (arena_override(a, b, realm)) {   // the real arena fades, the realm gets a teal border
+            DrawRectangleLinesEx(arena, 3, Color{70, 70, 70, 255});
+            DrawRectangleLinesEx(realm, 3, Color{0, 190, 170, 255});
+        } else {
+            DrawRectangleLinesEx(arena, 3, RAYWHITE);
+        }
         if (a.health > 0) a.draw();   // the loser disappears
         if (b.health > 0) b.draw();
         draw_abilities(a, b);         // ability effects go on top of the champions

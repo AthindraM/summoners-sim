@@ -31,11 +31,11 @@ void draw_abilities(Champion& self, Champion& enemy) {
     }
 }
 
-Color arena_border_color(const Champion& a, const Champion& b) {
+bool arena_override(const Champion& a, const Champion& b, Rectangle& out) {
     for (const Champion* c : {&a, &b}) {
         for (const auto& ab : c->abilities) {
-            if (ab && ab->tints_arena()) return Color{0, 190, 170, 255};   // teal
+            if (ab && ab->arena_override(out)) return true;
         }
     }
-    return RAYWHITE;
+    return false;
 }

@@ -83,6 +83,7 @@ public:
     float cripple{0.0f};        // fraction of attack speed lost: basic attacks come this much slower
     float silence_timer{0.0f};  // seconds left unable to cast abilities
     float airborne_timer{0.0f}; // seconds left unable to move, attack or cast
+    Rectangle arena{0, 0, 0, 0};  // the arena this fight is in (set when the fight starts)
     int stand_still{0};         // casts currently holding this champion in place (> 0 = doesn't move)
     struct SlowEffect { float amount; float timer; int source; };   // source 0 = anonymous
     std::vector<SlowEffect> slow_effects;   // active slows; the strongest one is `slow`
@@ -190,5 +191,6 @@ public:
     }
 };
 
-// The arena border is white, or teal while one of the champions' abilities (Mordekaiser's Realm of Death) says so.
-Color arena_border_color(const Champion& a, const Champion& b);
+// true while one of the champions' abilities (Mordekaiser's Realm of Death) has put the fight in a
+// different arena; fills in its walls.
+bool arena_override(const Champion& a, const Champion& b, Rectangle& out);

@@ -5,6 +5,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include "raylib.h"
 
 class Champion;
 
@@ -52,8 +53,9 @@ public:
     virtual void on_damage_dealt(const AbilityContext& /*ctx*/, int /*dealt*/) {}   // ctx.self dealt damage (after mitigation)
     virtual void on_damage_received(const AbilityContext& /*ctx*/, int /*dealt*/, float /*raw*/) {}   // ctx.self took damage; raw = before mitigation
 
-    // true while this ability wants the arena border drawn in a different color (Mordekaiser's realm)
-    virtual bool tints_arena() const { return false; }
+    // true while this ability has put the fight in a different arena (Mordekaiser's realm); fills in
+    // its walls. That arena gets a teal border and the champions bounce off its walls instead.
+    virtual bool arena_override(Rectangle& /*out*/) const { return false; }
     virtual void on_draw(const AbilityContext& /*ctx*/) const {}                // draw effects (after the champions)
 
     // optional extra line for the stats panel (e.g. a stack counter); empty = nothing to show
