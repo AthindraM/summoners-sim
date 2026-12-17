@@ -275,7 +275,7 @@ public:
 // and gains bonus health (which he keeps afterwards), armor and magic resistance (which end with it).
 // While it lasts his Siphoning Strike cooldown runs twice as fast, and an aura hits an enemy near him
 // every 0.5 seconds for magic damage based on their maximum health (capped at 240 per second). The
-// aura reaches farther the bigger he is. He casts it once the enemy is within ENGAGE_RANGE.
+// aura reaches farther the bigger he is and is drawn light purple. He casts it once the enemy is within ENGAGE_RANGE.
 // TWEAK: no bonus attack range, only the bigger size (which reaches farther on its own).
 class NasusR : public Ability {
     static constexpr float CAST_TIME = 0.2f;
@@ -360,5 +360,13 @@ public:
             }
             if (timer >= DURATION) end_empowerment(self);
         }
+    }
+
+    // a faint light purple disc for the aura's reach, with a brighter edge
+    void on_draw(const AbilityContext& ctx) const override {
+        if (state != State::Empowered) return;
+        float r = aura_radius();   // measured from his center, like the hit check
+        DrawCircleV(ctx.self.pos, r, Color{200, 160, 255, 35});
+        DrawRing(ctx.self.pos, r - 2.0f, r, 0.0f, 360.0f, 90, Color{200, 160, 255, 150});
     }
 };
