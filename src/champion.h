@@ -11,6 +11,10 @@
 
 inline constexpr int MAX_LEVEL = 18;
 
+// Colors of shields that only block one damage type (HP bar and rings around the champion).
+inline constexpr Color SHIELD_PHYSICAL_COLOR{255, 150, 40, 255};   // orange
+inline constexpr Color SHIELD_MAGIC_COLOR{170, 80, 230, 255};      // purple
+
 // Health regen is "HP per 5 seconds", as in League: a stat of 10 heals 2 HP every second.
 inline constexpr float REGEN_PERIOD = 5.0f;
 
@@ -72,6 +76,12 @@ public:
     float attack_timer{0.0f};   // seconds until this champion can land another hit
     bool can_attack{true};      // false while casting something that blocks basic attacks
     int shield{0};              // absorbs damage before health; not part of health or max_health
+    int physical_shield{0};     // like shield, but only absorbs physical damage (Camille's passive)
+    int magic_shield{0};        // like shield, but only absorbs magic damage
+    float bonus_attack_speed{0.0f};   // 0.5 = basic attacks come 50% faster
+    float basic_true_share{0.0f};     // fraction of a basic attack's damage dealt as true damage instead
+    float physical_dealt_raw{0.0f};   // damage dealt this fight before mitigation, by type
+    float magic_dealt_raw{0.0f};
     float damage_reduction{0.0f};   // fraction of incoming damage ignored (0.25 = 25% less)
     float slow{0.0f};           // fraction of move speed lost (0.9 = 90% slower)
     float tenacity{0.0f};       // fraction crowd control durations are shortened by (0.6 = 60%)
@@ -144,6 +154,7 @@ public:
         for (const auto& e : slow_effects) if (e.source == source) return true;
         return false;
     }
+    int total_shield() const { return shield + physical_shield + magic_shield; }
     void cleanse_slows() { slow_effects.clear(); slow = 0.0f; }
     void apply_silence(float duration) { silence_timer = std::max(silence_timer, duration); }
     void apply_airborne(float duration) { airborne_timer = std::max(airborne_timer, duration); }

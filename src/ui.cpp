@@ -10,17 +10,23 @@ void draw_stats_panel(const Champion& c, int x, int y, int width) {
 
     DrawText(TextFormat("HP  %d / %d", c.health, c.max_health), x, y, 20, RAYWHITE);
     y += 28;
-    // HP bar: green = current HP, white = shield (shown on the bar but not in the HP number).
-    // The bar's scale is max HP, or HP + shield when that is bigger. Small ticks mark every
+    // HP bar: green = current HP, then the shields (shown on the bar but not in the HP number): white
+    // for one that blocks anything, orange for one that only blocks physical damage, purple for magic.
+    // The bar's scale is max HP, or HP + shields when that is bigger. Small ticks mark every
     // 100 HP and large ticks every 1000 HP (a kind of tick is skipped if it would be crowded).
     const int bar_h = 14;
-    float total = (float)std::max(c.max_health, c.health + c.shield);
+    float total = (float)std::max(c.max_health, c.health + c.total_shield());
     float scale = total > 0.0f ? width / total : 0.0f;
-    int hp_w = (int)(c.health * scale);
-    int hp_shield_w = (int)((c.health + c.shield) * scale);
     DrawRectangle(x, y, width, bar_h, DARKGRAY);
-    DrawRectangle(x, y, hp_w, bar_h, GREEN);
-    if (c.shield > 0) DrawRectangle(x + hp_w, y, hp_shield_w - hp_w, bar_h, WHITE);
+    DrawRectangle(x, y, (int)(c.health * scale), bar_h, GREEN);
+    int so_far = c.health;
+    for (auto [amount, color] : {std::pair{c.shield, WHITE}, std::pair{c.physical_shield, SHIELD_PHYSICAL_COLOR},
+                                 std::pair{c.magic_shield, SHIELD_MAGIC_COLOR}}) {
+        if (amount <= 0) continue;
+        int from = (int)(so_far * scale);
+        so_far += amount;
+        DrawRectangle(x + from, y, (int)(so_far * scale) - from, bar_h, color);
+    }
     auto draw_ticks = [&](int step, int tick_h) {
         if (step * scale < 3.0f) return;
         for (int hp = step; hp < total; hp += step) {

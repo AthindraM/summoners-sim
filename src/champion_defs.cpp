@@ -1,4 +1,5 @@
 #include "champion_defs.h"
+#include "champions/camille.h"
 #include "champions/darius.h"
 #include "champions/garen.h"
 #include "champions/mordekaiser.h"
@@ -87,6 +88,18 @@ void load_champion_defs() {
     mordekaiser.abilities[Slot::E] = make_ability<MordekaiserE>();
     mordekaiser.abilities[Slot::R] = make_ability<MordekaiserR>();
     add(std::move(mordekaiser));
+
+    ChampionDef camille{.name = "Camille", .sprite_path = "assets/champions/camille.png", .radius = 45,
+                        .health = 650, .health_regen = 8.5f, .movement_speed = 340, .armor = 35,
+                        .magic_resist = 32, .attack_damage = 68, .ability_power = 0,
+                        .health_growth = 99, .health_regen_growth = 0.8f, .armor_growth = 4.5f,
+                        .magic_resist_growth = 2.05f, .attack_damage_growth = 3.8f};
+    camille.abilities[Slot::P] = make_ability<CamillePassive>();
+    camille.abilities[Slot::Q] = make_ability<CamilleQ>();
+    camille.abilities[Slot::W] = make_ability<CamilleW>();
+    camille.abilities[Slot::E] = make_ability<CamilleE>();
+    camille.abilities[Slot::R] = make_ability<CamilleR>();
+    add(std::move(camille));
 }
 
 const ChampionDef& get_def(const std::string& name) {
