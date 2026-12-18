@@ -40,3 +40,4 @@ A physics sim for battles based on champions from League of Legends
 ### Marksman/Ranged
 - No clue how to implement ranged champions other than mages without it being underwhelming or broken
     - Vladimir is one example of "could be incredibly broken"
+    - We'll figure it out when we get to it :>
