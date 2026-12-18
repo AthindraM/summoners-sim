@@ -132,7 +132,7 @@ public:
 //   - Hit only by the inner circle (the handle): 35% of that damage, no stack,
 //   no heal.
 // The radii are in pixels, scaled down from the game's 460 / 240 units to fit
-// the arena. (Mana cost is ignored; there is no mana.)
+// the arena. Costs 25 / 30 / 35 / 40 / 45 mana.
 class DariusQ : public Ability {
   static constexpr float INNER_RADIUS = 120.0f; // pixels
   static constexpr float WINDUP = 0.75f;        // seconds until the swing
@@ -143,6 +143,7 @@ class DariusQ : public Ability {
   static constexpr float HEAL_MAX = 0.51f;
   static constexpr int SEGMENTS = 90; // smoothness of the indicator circles
   static constexpr float COOLDOWN[5] = {9, 7.75f, 6.5f, 5.25f, 4};
+  static constexpr float COST[5] = {25, 30, 35, 40, 45};
   static constexpr float BASE_DAMAGE[5] = {50, 80, 110, 140, 170};
   static constexpr float AD_RATIO[5] = {1.00f, 1.10f, 1.20f, 1.30f,
                                         1.40f}; // of his total attack damage
@@ -184,6 +185,7 @@ public:
     rank = r;
     name = "Decimate";
     cooldown = rank_value(COOLDOWN, rank);
+    mana_cost = rank_value(COST, rank);
     range = 1e9f; // no target needed: it fires whenever it's off cooldown
   }
 
@@ -232,7 +234,7 @@ public:
 // and deals bonus physical damage equal to a share of his AD. The cast resets
 // his basic attack timer. A bright red ring is drawn around him while the
 // empowerment is ready. (Not implemented: the 25 bonus range, the uncancellable
-// windup, crits, and the cooldown refund on a kill. No mana either.)
+// windup, crits, and the cooldown refund on a kill.) Costs 40 mana.
 class DariusW : public Ability {
   static constexpr float EMPOWER_WINDOW =
       4.0f; // seconds to land the empowered attack
@@ -250,6 +252,7 @@ public:
     rank = r;
     name = "Crippling Strike";
     cooldown = 5.0f;
+    mana_cost = 40.0f;
     range = 1e9f; // no target needed: it fires whenever it's off cooldown
   }
 
@@ -302,7 +305,7 @@ public:
 // pull ends with the enemy touching Darius, his collision basic attack follows.
 // The range and rebound distance are in pixels, scaled down from the game's 535
 // and 150 units. (Not implemented: the short lockout on his own casts and
-// movement after the cast.)
+// movement after the cast.) Costs 70 / 60 / 50 / 40 / 30 mana.
 class DariusE : public Ability {
   static constexpr float CAST_TIME = 0.25f;
   static constexpr float RANGE =
@@ -316,6 +319,7 @@ class DariusE : public Ability {
   static constexpr float SLOW_AMOUNT = 0.40f;
   static constexpr float SLOW_DURATION = 1.0f;
   static constexpr float COOLDOWN[5] = {26, 23.5f, 21, 18.5f, 16};
+  static constexpr float COST[5] = {70, 60, 50, 40, 30};
   static constexpr float ARMOR_PEN[5] = {0.20f, 0.25f, 0.30f, 0.35f, 0.40f};
 
   enum class State { Idle, Casting, Pulling, Rebounding };
@@ -351,6 +355,7 @@ public:
     rank = r;
     name = "Apprehend";
     cooldown = rank_value(COOLDOWN, rank);
+    mana_cost = rank_value(COST, rank);
     range = 1e9f; // no target needed: it fires whenever it's off cooldown
   }
 
@@ -449,7 +454,8 @@ public:
 // is cancelled without using the cooldown; if it kills, the cooldown resets.
 // The range is in pixels, center to center, scaled down from the game's 475
 // units. (Not implemented: the reveal, and Noxian Might from a kill, since a
-// kill ends the fight.)
+// kill ends the fight.) Costs 100 / 100 / 0 mana (refunded if cancelled; the
+// wiki's R cost wasn't read directly, so this one is from memory).
 class DariusR : public Ability {
   static constexpr bool ONLY_WHEN_LETHAL = true;
   static constexpr float CAST_TIME = 0.3667f;
@@ -458,6 +464,7 @@ class DariusR : public Ability {
   static constexpr float STACK_RATIO =
       0.15f; // of bonus AD, per Hemorrhage stack
   static constexpr float COOLDOWN[3] = {120, 100, 80};
+  static constexpr float COST[3] = {100, 100, 0};
   static constexpr float BASE_DAMAGE[3] = {125, 250, 375}; // true damage
   static constexpr float PER_STACK_DAMAGE[3] = {
       25, 50, 75}; // extra, per Hemorrhage stack
@@ -487,6 +494,7 @@ public:
     rank = r;
     name = "Noxian Guillotine";
     cooldown = rank_value(COOLDOWN, rank);
+    mana_cost = rank_value(COST, rank);
   }
 
   bool active() const override { return casting; }
@@ -515,9 +523,10 @@ public:
     Champion &enemy = ctx.enemy;
     cast_timer += dt;
     if (enemy.health <= 0 ||
-        !in_range(self, enemy)) { // target got away: cancelled, no cooldown
+        !in_range(self, enemy)) { // target got away: cancelled, no cooldown, mana back
       casting = false;
       cooldown_timer = 0.0f;
+      self.mana = std::min((float)self.max_mana, self.mana + mana_cost);
       return;
     }
     if (cast_timer < CAST_TIME)

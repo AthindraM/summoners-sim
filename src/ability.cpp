@@ -17,6 +17,9 @@ void tick_abilities(Champion& self, Champion& enemy, float dt) {
         ab->cooldown_timer = std::max(0.0f, ab->cooldown_timer - dt);
         ab->on_update(ctx, dt);
         if (ab->slot != Slot::P && self.can_cast() && ab->wants_to_cast(ctx)) {
+            float cost = self.uses_mana() ? ab->cost() : 0.0f;
+            if (cost > self.mana) continue;   // not enough mana: waits until there is
+            self.mana -= cost;
             ab->cast(ctx);
             ab->cooldown_timer = ab->cooldown;
         }

@@ -49,6 +49,11 @@ struct ChampionDef {
     float armor_growth{0};
     float magic_resist_growth{0};
     float attack_damage_growth{0};
+    // Mana: 0 = the champion doesn't use mana (no mana bar, abilities cost nothing).
+    int mana{0};
+    float mana_growth{0};
+    float mana_regen{0};       // mana per 5 seconds
+    float mana_regen_growth{0};
     std::array<int, 3> skill_order{Slot::Q, Slot::E, Slot::W};   // default max order of the basic abilities
     std::array<AbilityFactory, Slot::Count> abilities{};   // indexed by Slot; empty slots are skipped
     Texture2D sprite{};        // filled in by load_champion_defs()
@@ -97,6 +102,9 @@ public:
     int stand_still{0};         // casts currently holding this champion in place (> 0 = doesn't move)
     struct SlowEffect { float amount; float timer; int source; };   // source 0 = anonymous
     std::vector<SlowEffect> slow_effects;   // active slows; the strongest one is `slow`
+    int max_mana{0};            // 0 = doesn't use mana
+    float mana{0.0f};           // current mana (fractional, so slow regen isn't lost)
+    float mana_regen{0.0f};     // mana per 5 seconds
     SkillRanks skill_ranks{};   // what each ability slot was ranked at (0 = not learned)
     std::array<std::unique_ptr<Ability>, Slot::Count> abilities;   // indexed by Slot
 
@@ -112,6 +120,9 @@ public:
           attack_damage(stat_at_level(d.attack_damage, d.attack_damage_growth, level)),
           base_attack_damage(attack_damage),
           ability_power(d.ability_power), radius(d.radius) {
+        max_mana = stat_at_level(d.mana, d.mana_growth, level);
+        mana = (float)max_mana;
+        mana_regen = d.mana_regen + d.mana_regen_growth * level_factor(level);
         for (int i = 0; i < Slot::Count; i++) {
             int r = (i == Slot::P) ? 1 : (ranks ? (*ranks)[i] : 1);
             if (i != Slot::P) skill_ranks[i] = r;
@@ -131,8 +142,13 @@ public:
         health = std::min(health + whole, max_health);
     }
 
-    // Base regeneration: health_regen HP every REGEN_PERIOD (5) seconds.
-    void regen(float dt) { heal(health_regen * dt / REGEN_PERIOD); }
+    // Base regeneration: health_regen HP and mana_regen mana every REGEN_PERIOD (5) seconds.
+    void regen(float dt) {
+        heal(health_regen * dt / REGEN_PERIOD);
+        if (health > 0) mana = std::min((float)max_mana, mana + mana_regen * dt / REGEN_PERIOD);
+    }
+
+    bool uses_mana() const { return max_mana > 0; }
 
     // Recompute the radius after size_bonus changed.
     void refresh_size() { radius = def->radius * (1.0f + size_bonus); }

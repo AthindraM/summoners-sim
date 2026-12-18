@@ -37,7 +37,19 @@ void draw_stats_panel(const Champion& c, int x, int y, int width) {
     };
     draw_ticks(100, 5);
     draw_ticks(1000, bar_h);
-    y += 34;
+    y += bar_h + 4;
+
+    // Mana bar, just below: blue for the mana left, with the number on it. Champions without mana skip it.
+    if (c.uses_mana()) {
+        const int mana_h = 12;
+        int mana_now = (int)c.mana;
+        DrawRectangle(x, y, width, mana_h, DARKGRAY);
+        DrawRectangle(x, y, (int)(width * c.mana / c.max_mana), mana_h, Color{50, 120, 230, 255});
+        const char* text = TextFormat("%d / %d", mana_now, c.max_mana);
+        DrawText(text, x + (width - MeasureText(text, 10)) / 2, y + 1, 10, RAYWHITE);
+        y += mana_h;
+    }
+    y += 16;
 
     const int line = 26;
     DrawText(TextFormat("Health regen:   %.1f /s", c.health_regen / REGEN_PERIOD), x, y, 20, RAYWHITE); y += line;   // stat is per 5s; shown per second

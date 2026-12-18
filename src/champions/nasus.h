@@ -8,7 +8,7 @@
 
 // Values below come from the League wiki's Nasus page; arrays are indexed by rank (rank 1 first).
 // Ranges and radii are in pixels, scaled down from the game's units at about 0.37 pixels per unit.
-// Mana costs are ignored (there is no mana).
+// Mana costs: Siphoning Strike 20, Wither 80, Spirit Fire 60 / 70 / 80 / 90 / 100, Fury of the Sands 100.
 
 // Passive (Soul Eater): life steal that grows with level, healing him for a share of the damage his
 // basic attacks and Siphoning Strike deal. The wiki gives three tiers (10% / 15% / 20%) "based on
@@ -39,6 +39,7 @@ class NasusQ : public Ability {
     static constexpr float EMPOWER_WINDOW = 10.0f;   // seconds to land the empowered attack
     static constexpr int   STACKS_PER_HIT = 10;
     static constexpr float COOLDOWN[5] = {7.5f, 6.5f, 5.5f, 4.5f, 3.5f};
+    static constexpr float COST = 20.0f;
     static constexpr float BASE_DAMAGE[5] = {30, 50, 70, 90, 110};
 
     float empower_timer = 0.0f;
@@ -49,6 +50,7 @@ public:
         rank = r;
         name = "Siphoning Strike";
         cooldown = rank_value(COOLDOWN, rank);
+        mana_cost = COST;
         range = 1e9f;   // no target needed: it fires whenever it's off cooldown
     }
 
@@ -116,6 +118,7 @@ public:
         rank = r;
         name = "Wither";
         cooldown = rank_value(COOLDOWN, rank);
+        mana_cost = 80.0f;
     }
 
     bool active() const override { return state == State::Withering; }
@@ -200,6 +203,8 @@ public:
         rank = r;
         name = "Spirit Fire";
         cooldown = 12.0f;
+        static constexpr float COST[5] = {60, 70, 80, 90, 100};
+        mana_cost = rank_value(COST, rank);
     }
 
     bool active() const override { return state != State::Idle; }
@@ -316,6 +321,7 @@ public:
         rank = r;
         name = "Fury of the Sands";
         cooldown = rank_value(COOLDOWN, rank);
+        mana_cost = 100.0f;
     }
 
     bool active() const override { return state == State::Empowered; }

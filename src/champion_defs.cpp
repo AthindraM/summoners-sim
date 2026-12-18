@@ -45,7 +45,8 @@ void load_champion_defs() {
                        .health = 652, .health_regen = 10, .movement_speed = 340, .armor = 37,
                        .magic_resist = 32, .attack_damage = 64, .ability_power = 0,
                        .health_growth = 114, .health_regen_growth = 0.95f, .armor_growth = 5.2f,
-                       .magic_resist_growth = 2.05f, .attack_damage_growth = 5};
+                       .magic_resist_growth = 2.05f, .attack_damage_growth = 5,
+                       .mana = 263, .mana_growth = 58, .mana_regen = 6.6f, .mana_regen_growth = 0.35f};
     darius.abilities[Slot::P] = make_ability<DariusPassive>();
     darius.abilities[Slot::Q] = make_ability<DariusQ>();
     darius.abilities[Slot::W] = make_ability<DariusW>();
@@ -69,7 +70,8 @@ void load_champion_defs() {
                       .health = 650, .health_regen = 9, .movement_speed = 350, .armor = 34,
                       .magic_resist = 32, .attack_damage = 67, .ability_power = 0,
                       .health_growth = 104, .health_regen_growth = 0.9f, .armor_growth = 4.7f,
-                      .magic_resist_growth = 2.05f, .attack_damage_growth = 4};
+                      .magic_resist_growth = 2.05f, .attack_damage_growth = 4,
+                      .mana = 326, .mana_growth = 62, .mana_regen = 7.45f, .mana_regen_growth = 0.5f};
     nasus.abilities[Slot::P] = make_ability<NasusPassive>();
     nasus.abilities[Slot::Q] = make_ability<NasusQ>();
     nasus.abilities[Slot::W] = make_ability<NasusW>();
@@ -93,7 +95,8 @@ void load_champion_defs() {
                         .health = 650, .health_regen = 8.5f, .movement_speed = 340, .armor = 35,
                         .magic_resist = 32, .attack_damage = 68, .ability_power = 0,
                         .health_growth = 99, .health_regen_growth = 0.8f, .armor_growth = 4.5f,
-                        .magic_resist_growth = 2.05f, .attack_damage_growth = 3.8f};
+                        .magic_resist_growth = 2.05f, .attack_damage_growth = 3.8f,
+                        .mana = 375, .mana_growth = 52, .mana_regen = 8.15f, .mana_regen_growth = 0.75f};
     camille.abilities[Slot::P] = make_ability<CamillePassive>();
     camille.abilities[Slot::Q] = make_ability<CamilleQ>();
     camille.abilities[Slot::W] = make_ability<CamilleW>();

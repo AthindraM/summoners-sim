@@ -37,11 +37,15 @@ public:
     float cooldown{0.0f};         // seconds between casts (Q/W/E/R)
     float cooldown_timer{0.0f};   // seconds until it can be cast again
     float range{0.0f};            // edge-to-edge distance within which it casts
+    float mana_cost{0.0f};        // spent on each cast; ignored by champions that don't use mana
 
     virtual ~Ability() = default;
 
     // Q/W/E/R: true when the ability should fire this step (default: off cooldown and in range)
     virtual bool wants_to_cast(const AbilityContext& ctx) const;
+
+    // mana the next cast would cost (default: mana_cost; a free recast can return 0)
+    virtual float cost() const { return mana_cost; }
 
     // true while the ability's effect is running; the stats panel shows its text in yellow
     virtual bool active() const { return false; }

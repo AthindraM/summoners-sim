@@ -8,7 +8,7 @@
 
 // Values come from the League wiki's Camille page; arrays are indexed by rank (rank 1 first).
 // Ranges and radii are in pixels, scaled down from the game's units at about 0.37 pixels per unit.
-// There is no mana. Every ability casts on its own, as soon as it is ready and makes sense.
+// Mana costs: Q 25 (the recast is free), W 50 / 55 / 60 / 65 / 70, E 70, R 100. Every ability casts on its own, as soon as it is ready and makes sense.
 
 // Passive (Adaptive Defenses): when a basic attack lands while it is ready, Camille gets a shield of
 // 10% / 15% / 20% of her max health (levels 1 / 7 / 13: the wiki doesn't give the levels) for 2
@@ -110,10 +110,12 @@ public:
         rank = r;
         name = "Precision Protocol";
         cooldown = rank_value(COOLDOWN, rank);
+        mana_cost = 25.0f;
         range = 1e9f;   // no target needed: it fires whenever it's off cooldown
     }
 
     bool active() const override { return stage != Stage::Idle; }
+    float cost() const override { return stage == Stage::WaitRecast ? 0.0f : mana_cost; }   // the recast is free
 
     bool wants_to_cast(const AbilityContext& /*ctx*/) const override {
         if (stage == Stage::WaitRecast) return timer <= 0.0f;      // the recast: free, ignores the cooldown
@@ -216,6 +218,8 @@ public:
         rank = r;
         name = "Tactical Sweep";
         cooldown = rank_value(COOLDOWN, rank);
+        static constexpr float COST[5] = {50, 55, 60, 65, 70};
+        mana_cost = rank_value(COST, rank);
     }
 
     bool active() const override { return charging; }
@@ -371,6 +375,7 @@ public:
         rank = r;
         name = "Hookshot";
         cooldown = rank_value(COOLDOWN, rank);
+        mana_cost = 70.0f;
     }
 
     bool active() const override { return state != State::Idle; }
@@ -484,6 +489,7 @@ public:
         rank = r;
         name = "The Hextech Ultimatum";
         cooldown = rank_value(COOLDOWN, rank);
+        mana_cost = 100.0f;
     }
 
     bool active() const override { return state != State::Idle; }
